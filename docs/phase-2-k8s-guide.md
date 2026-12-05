@@ -59,3 +59,40 @@ kubectl get pods,svc -n monitoring
 kubectl port-forward -n ai-datacenter svc/dcgm-exporter 9400:9400 &
 curl -s http://localhost:9400/metrics | grep -E "DCGM_FI_DEV_GPU_UTIL|DCGM_FI_DEV_FB_USED|DCGM_FI_DEV_GPU_TEMP"
 ```
+
+---
+
+## 4. Real-World Troubleshooting Lessons (Solved in Phase 2)
+
+1. **`PHOENIX_PORT` Collision in Kubernetes:**
+   - Because our Service is named `phoenix`, Kubernetes injects `PHOENIX_PORT=tcp://<IP>:6006`, which crashes Phoenix (expects an integer).
+   - **Fix:** Explicitly set `PHOENIX_PORT: "6006"` in [phoenix.yaml](file:///home/rahul/projects/AI%20Datacenter/k8s/base/phoenix.yaml).
+2. **Ubuntu `ufw` Blocking `k3s` `Pod → ClusterIP` Traffic:**
+   - With `ufw` active on Ubuntu 24.04, `Pod → Pod` worked but `Pod → ClusterIP` (`10.42.0.0/16 → 10.43.0.0/16`) was blocked.
+   - **Fix:**
+     ```bash
+     sudo ufw allow in on cni0 from 10.42.0.0/16
+     sudo ufw route allow in on cni0
+     sudo ufw route allow out on cni0
+     ```
+3. **Kubernetes `ndots:5` + ISP Wildcard DNS:**
+   - `llm-engine.ai-datacenter.svc.cluster.local` has 4 dots (`< ndots:5`) and no trailing dot, causing pods to append the host's ISP search domain first—which hit an ISP wildcard DNS (`185.38.109.x`).
+   - **Fix:** Use same-namespace short names (`llm-engine:8080`, `phoenix:4317`) in [agentgateway.yaml](file:///home/rahul/projects/AI%20Datacenter/k8s/base/agentgateway.yaml).
+
+---
+
+## 5. Pause & Resume Overnight (Keep Cluster & Data Intact)
+
+- **Pause (free GPU VRAM & CPU):**
+  ```bash
+  export KUBECONFIG=~/.kube/config
+  kubectl scale deployment --all --replicas=0 -n ai-datacenter
+  ```
+- **Resume tomorrow:**
+  ```bash
+  export KUBECONFIG=~/.kube/config
+  kubectl scale deployment --all --replicas=1 -n ai-datacenter
+  kubectl wait --for=condition=ready pod -l app=llm-engine -n ai-datacenter --timeout=120s
+  ./mvp/scripts/test_mvp.sh
+  ```
+
