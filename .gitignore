@@ -1,0 +1,39 @@
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Model weights & caches (never commit weights)
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+models/
+hf_cache/
+
+# Python / Node / OS
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.DS_Store
+*.log
