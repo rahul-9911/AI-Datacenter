@@ -1,6 +1,7 @@
 # Kubernetes Manifests (`k8s/`)
 
-Target layout for **Phase 2 (Local K8s)** and **Phase 3 (`llm-d` + Multi-Model)**:
-- `base/` — `vLLM` deployments, `llama.cpp` / Whisper runners, `llm-d` (`InferencePool`, `InferenceModel`, EPP), and `agentgateway` (`GatewayClass`, `Gateway`, `HTTPRoute`, `TrafficPolicy`).
-- `observability/` — Langfuse / Arize Phoenix, OpenTelemetry Collector, Prometheus, Grafana, and NVIDIA DCGM Exporter.
-- `guardrails/` — Prompt-injection and PII scanning service integrated with the gateway.
+- `base/` — Phase 2 core stack on `k3s`: `llm-engine` (`nvidia.com/gpu: 1`), `agentgateway`, and `phoenix`.
+- `observability/` — `dcgm-exporter` DaemonSet + `prometheus-values.yaml` for `kube-prometheus-stack` (Prometheus + Grafana).
+- `guardrails/` — Phase 3 dedicated guardrail / policy services.
+
+See [Phase 2 — Local Kubernetes Guide](../docs/phase-2-k8s-guide.md) for architecture, deployment steps, and dashboards.

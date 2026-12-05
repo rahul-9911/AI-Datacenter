@@ -1,0 +1,41 @@
+# Helm values for prometheus-community/kube-prometheus-stack
+# Install:
+#   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+#   helm upgrade -i monitoring prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace -f k8s/observability/prometheus-values.yaml
+
+prometheus:
+  prometheusSpec:
+    # Scrape ServiceMonitors/PodMonitors across all namespaces without requiring release label
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    retention: 7d
+    additionalScrapeConfigs:
+      - job_name: ai-datacenter-pods
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: ["ai-datacenter"]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: true
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+            action: replace
+            regex: ([^:]+)(?::\d+)?;(\d+)
+            replacement: $1:$2
+            target_label: __address__
+
+grafana:
+  service:
+    type: LoadBalancer
+    port: 3000
+  adminPassword: admin
+
+alertmanager:
+  enabled: false
+
