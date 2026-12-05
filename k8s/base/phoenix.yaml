@@ -33,6 +33,8 @@ spec:
           env:
             - name: PHOENIX_HOST
               value: "0.0.0.0"
+            - name: PHOENIX_PORT
+              value: "6006"
             - name: PHOENIX_WORKING_DIR
               value: /data
             - name: PHOENIX_ENABLE_AUTH
