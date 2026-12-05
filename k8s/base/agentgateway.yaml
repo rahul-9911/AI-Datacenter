@@ -10,7 +10,7 @@ data:
 
     frontendPolicies:
       tracing:
-        host: phoenix.ai-datacenter.svc.cluster.local:4317
+        host: phoenix:4317
         protocol: grpc
         randomSampling: true
 
@@ -57,7 +57,7 @@ data:
                       provider:
                         openAI:
                           model: gemma-4-e2b
-                      hostOverride: llm-engine.ai-datacenter.svc.cluster.local:8080
+                      hostOverride: llm-engine:8080
 ---
 apiVersion: apps/v1
 kind: Deployment
