@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+frontendPolicies:
+  tracing:
+    host: phoenix:4317
+    protocol: grpc
+    randomSampling: true
+
+binds:
+  - port: 4000
+    listeners:
+      - name: ai-gateway
+        protocol: HTTP
+        routes:
+          - name: local-llm-route
+            matches:
+              - path:
+                  pathPrefix: /v1
+            policies:
+              apiKey:
+                mode: strict
+                keys:
+                  - key: sk-dev-alice-gemma
+                    metadata:
+                      user: alice
+                      tier: dev
+                      allowed_models: "gemma-4-e2b"
+                  - key: sk-dev-bob-gemma
+                    metadata:
+                      user: bob
+                      tier: standard
+                      allowed_models: "gemma-4-e2b"
+              localRateLimit:
+                - maxTokens: 30
+                  tokensPerFill: 30
+                  fillInterval: 60s
+              ai:
+                promptGuard:
+                  request:
+                    - regex:
+                        action: reject
+                        rules:
+                          - builtin: creditCard
+                          - builtin: ssn
+                          - pattern: "(?i)(ignore|disregard|forget|override|bypass)\\s+(all\\s+)?(previous\\s+)?instructions"
+            backends:
+              - ai:
+                  name: local-gemma-4-e2b
+                  provider:
+                    openAI:
+                      model: gemma-4-e2b
+                  hostOverride: llm-engine:8080

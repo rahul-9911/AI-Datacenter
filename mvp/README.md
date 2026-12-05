@@ -1,16 +1,27 @@
 # Phase 1: Local MVP (RTX 3060 12 GB)
 
-## Goal
-Run a fast, end-to-end local inference stack using existing local weights (`/home/rahul/models/gemma-4-E2B-it-Q4_K_M.gguf`) with:
-1. **Inference Engine:** OpenAI-compatible server on the RTX 3060 (`llama.cpp` server / `vLLM`).
-2. **Agent Gateway:** Scoped API keys (per-user model access + token/rate limits) + OpenTelemetry export.
-3. **AI Observability & Guardrails:** Prompt/completion tracing, token usage per API key, latency (TTFT/ITL), and prompt-injection checks.
+## What This Runs
+1. **`llm-engine` (`llama.cpp` CUDA server):** Serves `/home/rahul/models/gemma-4-E2B-it-Q4_K_M.gguf` on your RTX 3060 (`:8080`).
+2. **`agentgateway` (`:4000` API, `:15000` Admin UI):**
+   - Strict API key auth (`sk-dev-alice-gemma`, `sk-dev-bob-gemma`) with user/tier metadata.
+   - Local rate limiting (`30 req/min`).
+   - Prompt Guardrails (`promptGuard` regex blocking prompt injections, credit cards, SSNs).
+   - OpenTelemetry trace export to Arize Phoenix.
+3. **`phoenix` (Arize Phoenix `:6006`):** AI Observability UI showing every request, prompt, completion, token count, latency, and trace.
 
-## Local Models Available (`/home/rahul/models`)
-- `gemma-4-E2B-it-Q4_K_M.gguf` (~3.1 GB) — **MVP default** (fast load, low VRAM, plenty of KV-cache headroom)
-- `gemma-4-12b-it-Q4_K_M.gguf` (~7.1 GB) — larger single-GPU test
-- `Qwen3.8-27B-*`, `Qwen4-35B-A3B-*` — multi-GPU / AWS cloud targets (or CPU-offloaded experiments)
+## Quick Start
 
-## Next Steps
-- Verify `nvidia-container-toolkit` with Docker (`docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi`).
-- Add `docker-compose.yml` + `gateway/` config + benchmark/test scripts.
+```bash
+cd mvp
+docker compose up -d
+```
+
+Wait ~15–20 seconds for `gemma-4-e2b` to load into VRAM, then run the end-to-end verification script:
+
+```bash
+./scripts/test_mvp.sh
+```
+
+## Dashboards
+- **AI Observability (Prompts, Tokens, Latency):** http://localhost:6006
+- **Agent Gateway Admin UI & Playground:** http://localhost:15000/ui

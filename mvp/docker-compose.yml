@@ -1,0 +1,68 @@
+services:
+  llm-engine:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: ai-dc-llm-engine
+    restart: unless-stopped
+    volumes:
+      - /home/rahul/models:/models:ro
+    command:
+      - -m
+      - /models/gemma-4-E2B-it-Q4_K_M.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - -ngl
+      - "99"
+      - -c
+      - "4096"
+      - --alias
+      - gemma-4-e2b
+      - --metrics
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: ai-dc-phoenix
+    restart: unless-stopped
+    ports:
+      - "6006:6006"   # Web UI & OTLP/HTTP
+      - "4317:4317"   # OTLP/gRPC (used by agentgateway)
+    environment:
+      - PHOENIX_HOST=0.0.0.0
+      - PHOENIX_WORKING_DIR=/data
+    volumes:
+      - phoenix_data:/data
+
+  agentgateway:
+    image: ghcr.io/agentgateway/agentgateway:latest
+    container_name: ai-dc-gateway
+    restart: unless-stopped
+    depends_on:
+      - llm-engine
+      - phoenix
+    ports:
+      - "4000:4000"   # OpenAI-compatible AI Gateway endpoint
+      - "15000:15000" # Agent Gateway Admin UI & Playground
+    volumes:
+      - ./gateway/config.yaml:/etc/agentgateway/config.yaml:ro
+    command:
+      - -f
+      - /etc/agentgateway/config.yaml
+
+volumes:
+  phoenix_data:
+
