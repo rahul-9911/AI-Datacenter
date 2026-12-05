@@ -25,3 +25,6 @@ Wait ~15–20 seconds for `gemma-4-e2b` to load into VRAM, then run the end-to-e
 ## Dashboards
 - **AI Observability (Prompts, Tokens, Latency):** http://localhost:6006
 - **Agent Gateway Admin UI & Playground:** http://localhost:15000/ui
+
+## Deep-Dive Guide
+See [Phase 1 MVP — Complete Walkthrough & Lab Guide](../docs/phase-1-mvp-guide.md) for the architecture diagram, step-by-step breakdown, hands-on tests, and what you can modify.
